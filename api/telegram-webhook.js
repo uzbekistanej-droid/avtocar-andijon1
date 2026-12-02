@@ -1,4 +1,5 @@
 // AVTOCAR - Vercel Server: Telegram bot + Supabase
+// Env Vercel'da: BOT_TOKEN, ADMIN_CHAT_ID, SUPABASE_URL, SUPABASE_KEY
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const ADMIN_CHAT_ID = process.env.ADMIN_CHAT_ID;
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -39,10 +40,19 @@ export default async function handler(req, res){
 
   if(body.action==="send"){
     const n = body.client_no || 1;
-    const kind = body.kind==="ARIZA" ? "YANGI ARIZA (Mashina sotish)" : "YANGI XABAR (Aloqa)";
-    const text = `🚗 AVTOCAR ANDIJON — ${kind}\n\n№ ${n}-MIJOZ\nIsm: ${body.name||""}\nTelefon: ${body.phone||""}${body.model?`\nMashina: ${body.model}`:""}${body.price?`\nNarx: ${body.price}`:""}${body.topic?`\nMavzu: ${body.topic}`:""}${body.message?`\nXabar: ${body.message}`:""}${body.createdLabel?`\nVaqt: ${body.createdLabel}`:""}`;
+    const isAriza = body.kind==="ARIZA";
+    const title = isAriza ? "🚗  Y A N G I   A R I Z A" : "💬  Y A N G I   M U R O J A A T";
+    const text = `${title}\n━━━━━━━━━━━━━━━━━━\n\n👤  Mijoz:  № ${n}\n🙋  Ism:  ${body.name||"—"}\n📞  Telefon:  ${body.phone||"—"}${body.model?`\n🚘  Mashina:  ${body.model}`:""}${body.price?`\n💰  Narx:  ${body.price}`:""}${body.topic?`\n📋  Mavzu:  ${body.topic}`:""}${body.message?`\n\n✉️  Xabar:\n${body.message}`:""}${body.createdLabel?`\n\n🕒  Vaqt:  ${body.createdLabel}`:""}\n\n━━━━━━━━━━━━━━━━━━\n✍️  Javob yozish uchun:\n${n}: matn\nMisol:  ${n}: Salom, arizangiz qabul qilindi ✅`;
     await sb("messages","POST",[{client_no:n, name:body.name||"", phone:body.phone||"", message:body.message||body.model||"", reply:""}]);
     await tgSend(text);
+    return res.status(200).json({ok:true});
+  }
+
+  if(body.action==="delete"){
+    const id = String(body.app_id||"");
+    const m2 = id.match(/(\d+)$/);
+    const n2 = m2 ? parseInt(m2[1],10) : null;
+    if(n2!==null){ await sb(`messages?client_no=eq.${n2}`,"DELETE"); await tgSend(`🗑️  Mijoz o'z arizasini o'chirdi\n━━━━━━━━━━━━\n👤  Mijoz:  № ${n2}\nAriza o'chirildi.`); }
     return res.status(200).json({ok:true});
   }
 
@@ -62,7 +72,7 @@ export default async function handler(req, res){
       } else {
         await sb("messages","POST",[{client_no:n, name:"", phone:"", message:"", reply}]);
       }
-      await tgSend(`✅ ${n}-MIJOZ'ga javob saqlandi: ${reply}`);
+      await tgSend(`✅  Javob saqlandi!\n━━━━━━━━━━━━\n👤  Mijoz:  № ${n}\n✉️  Javob:  ${reply}\n\nSaytda mijozga ko'rinadi ✅`);
     } else if(String(msg.chat?.id)===String(ADMIN_CHAT_ID)){
       await tgSend(`Javob yozish uchun format: RAQAM: matn\nMasalan: 1: Salom, arizangiz qabul qilindi`);
     }
